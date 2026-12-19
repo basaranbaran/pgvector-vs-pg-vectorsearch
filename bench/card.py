@@ -7,6 +7,7 @@ Writes results/share_card.html and assets/pgvector-vs-pg-vectorsearch-card.png (
 
 from __future__ import annotations
 
+import argparse
 import html
 import json
 import math
@@ -119,8 +120,11 @@ def table_html(cfgs: dict) -> str:
             "<th>p50 at recall 0.95</th></tr></thead><tbody>" + "".join(rows) + "</tbody></table>")
 
 
-def card_html(res: dict) -> str:
+def card_html(res: dict, repo_link: bool = True) -> str:
+    """repo_link=False drops the repo line and gives the chart its height back (the LinkedIn image)."""
     cfgs, env, ds = res["configs"], res["environment"], res["dataset"]
+    chart_h = 600 if repo_link else 640
+    repo_html = f"<span><b>{REPO_URL}</b></span>" if repo_link else ""
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>pgvector vs pg_vectorsearch</title>
 <style>
@@ -149,18 +153,22 @@ def card_html(res: dict) -> str:
   <h1>pgvector vs pg_vectorsearch</h1>
   <p class="sub">{ds['base_rows']:,} OpenAI text-embedding-3-large vectors (1536 dims), {ds['queries']:,} held-out queries, cosine, top 10. Each curve sweeps the index's main search knob.</p>
   <div class="legend">{"".join(f'<span><i style="background:{COLORS[k]}"></i>{NAMES[k]}</span>' for k in ORDER if k in cfgs)}</div>
-  <div class="chart">{chart_svg(cfgs, CARD_W - 144, 600)}</div>
+  <div class="chart">{chart_svg(cfgs, CARD_W - 144, chart_h)}</div>
   {table_html(cfgs)}
-  <div class="foot"><span>pgvector {html.escape(env['extensions'].get('vector', '?'))}, pg_vectorsearch {html.escape(env['extensions'].get('pg_vectorsearch', '?'))} (alpha). Docker, {env['docker_cpus']} CPUs, {env['docker_mem_gib']:g} GB RAM. One client, warm cache, latency measured at the client. HNSW is partly memory-bound here: even with the 1.9 GB halfvec index, about 8% of the pages a query touches come from outside the 1.5 GB shared_buffers. PRISM reads none.</span><span><b>{REPO_URL}</b></span></div>
+  <div class="foot"><span>pgvector {html.escape(env['extensions'].get('vector', '?'))}, pg_vectorsearch {html.escape(env['extensions'].get('pg_vectorsearch', '?'))} (alpha). Docker, {env['docker_cpus']} CPUs, {env['docker_mem_gib']:g} GB RAM. One client, warm cache, latency measured at the client. HNSW is partly memory-bound here: even with the 1.9 GB halfvec index, about 8% of the pages a query touches come from outside the 1.5 GB shared_buffers. PRISM reads none.</span>{repo_html}</div>
 </body></html>
 """
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-repo-link", action="store_true", help="omit the repo line (LinkedIn image)")
+    ap.add_argument("--out", type=Path, default=ROOT / "assets" / "pgvector-vs-pg-vectorsearch-card.png")
+    args = ap.parse_args()
     res = json.loads((RESULTS / "results.json").read_text())
-    html_path = RESULTS / "share_card.html"
-    html_path.write_text(card_html(res))
-    out = ROOT / "assets" / "pgvector-vs-pg-vectorsearch-card.png"
+    html_path = RESULTS / ("share_card_no_link.html" if args.no_repo_link else "share_card.html")
+    html_path.write_text(card_html(res, repo_link=not args.no_repo_link))
+    out = args.out.resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     subprocess.run(
         [str(CHROME), "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=2",
