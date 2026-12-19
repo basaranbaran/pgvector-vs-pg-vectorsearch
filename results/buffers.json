@@ -1,0 +1,12 @@
+{
+  "hnsw_halfvec": {
+    "avg_shared_hit": 1561.495,
+    "avg_shared_read": 142.63,
+    "server_exec_p50_ms": 4.2605
+  },
+  "prism_native": {
+    "avg_shared_hit": 686.07,
+    "avg_shared_read": 0.0,
+    "server_exec_p50_ms": 1.207
+  }
+}

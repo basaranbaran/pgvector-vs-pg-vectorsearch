@@ -1,0 +1,7 @@
+data/
+.venv/
+docker/build.log
+results/*.log
+linkedin-post.md
+__pycache__/
+.pytest_cache/

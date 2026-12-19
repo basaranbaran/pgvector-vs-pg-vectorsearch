@@ -1,0 +1,17 @@
+[project]
+name = "pgvector-vs-pg-vectorsearch"
+version = "0.1.0"
+description = "pgvector (HNSW, IVFFlat) vs pg_vectorsearch (PRISM) on 500K OpenAI embeddings"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2.0",
+    "pyarrow>=17",
+    "psycopg[binary]>=3.2",
+    "huggingface_hub>=0.26",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
